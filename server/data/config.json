@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "enemy_weights_source": "Luas serangan OPT padi utama MT 2022/2023 (Direktorat Perlindungan Tanaman Pangan, Kementan)",
+    "yield_source": "Produktivitas dasar 5,29 ton/ha GKG (BPS)",
+    "note": "Kecepatan, HP, harga menara, dan cooldown adalah asumsi desain untuk keseimbangan permainan."
+  },
+  "field_hp": 100,
+  "start_gold": 130,
+  "wave_count": 8,
+  "base_yield_ton_ha": 5.29,
+  "enemy_weights": {
+    "penggerek": 0.384,
+    "tikus": 0.304,
+    "kresek": 0.246,
+    "wereng": 0.066
+  },
+  "weather_factor": 1.0,
+  "enemies": {
+    "tikus":    { "name": "Tikus sawah",    "hp": 60, "speed": 26, "reward": 8,  "damage": 10, "flying": false, "radius": 11 },
+    "penggerek":{ "name": "Penggerek batang","hp": 22, "speed": 55, "reward": 5,  "damage": 6,  "flying": true,  "radius": 8 },
+    "wereng":   { "name": "Wereng cokelat", "hp": 14, "speed": 40, "reward": 3,  "damage": 4,  "flying": true,  "radius": 6 },
+    "kresek":   { "name": "Kresek (HDB)",   "hp": 30, "speed": 34, "reward": 4,  "damage": 5,  "flying": true,  "radius": 9 }
+  },
+  "towers": {
+    "burung_hantu": { "name": "Rumah Burung Hantu", "cost": 45, "range": 150, "damage": 26, "cooldown": 1.4, "targets_flying": false, "color": "#8a5a2b" },
+    "lampu":        { "name": "Lampu Perangkap",    "cost": 35, "range": 110, "damage": 9,  "cooldown": 0.5, "targets_flying": true,  "color": "#e0a92e" },
+    "pestisida":    { "name": "Penyemprot Pestisida","cost": 70, "range": 130, "damage": 18, "cooldown": 1.1, "targets_flying": true,  "color": "#5f9e4f" }
+  },
+  "waves": [
+    { "phase": "Vegetatif awal",  "spawns": [["penggerek", 8], ["tikus", 2]],  "interval": 1.0 },
+    { "phase": "Vegetatif awal",  "spawns": [["penggerek", 10], ["tikus", 3]], "interval": 0.9 },
+    { "phase": "Vegetatif akhir", "spawns": [["wereng", 10], ["kresek", 4]],   "interval": 0.8 },
+    { "phase": "Vegetatif akhir", "spawns": [["wereng", 12], ["kresek", 6], ["tikus", 2]], "interval": 0.75 },
+    { "phase": "Generatif",       "spawns": [["penggerek", 10], ["tikus", 5]], "interval": 0.8 },
+    { "phase": "Generatif",       "spawns": [["penggerek", 12], ["tikus", 6], ["kresek", 4]], "interval": 0.7 },
+    { "phase": "Pemasakan",       "spawns": [["tikus", 8], ["penggerek", 8]],  "interval": 0.7 },
+    { "phase": "Menjelang panen", "spawns": [["tikus", 12], ["penggerek", 10], ["wereng", 8]], "interval": 0.6 }
+  ]
+}
