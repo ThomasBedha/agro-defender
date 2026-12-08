@@ -4,8 +4,10 @@ rebuilt when the growth stage changes.
 """
 import math
 import random
+from pathlib import Path
 
 import cairo
+from PIL import Image, ImageOps
 
 from . import layout as L
 from . import palette
@@ -13,6 +15,31 @@ from . import procedural
 from .scene_graph import Node, DrawNode
 
 KEY_ORDER = ["burung_hantu", "lampu", "pestisida"]
+
+# ---------------------------------------------------------------- pengaturan latar
+ASSET_DIR = Path(__file__).resolve().parent.parent / "assets"
+SHOW_RICE = False   # False = padi tidak digambar di atas gambar
+SHOW_ROAD = True    # False = kalau jalan sudah ada di dalam gambar
+GRID_ALPHA = 0.45   # ketebalan warna grid: 0 (hilang) sampai 1 (jelas)
+
+
+def background_path(wave_number):
+    """background_N.jpg untuk gelombang N. Kalau tidak ada, pakai nomor
+    sebelumnya, terakhir background.jpg."""
+    for n in range(wave_number, 0, -1):
+        path = ASSET_DIR / f"background_{n}.jpg"
+        if path.exists():
+            return path
+    return ASSET_DIR / "background.jpg"
+
+
+def load_background(path, w, h):
+    """Muat gambar, skala + potong agar pas w x h. None kalau file tidak ada."""
+    if not path.exists():
+        return None
+    img = ImageOps.fit(Image.open(path).convert("RGB"), (w, h), Image.LANCZOS)
+    data = bytearray(img.convert("RGBA").tobytes("raw", "BGRA"))
+    return cairo.ImageSurface.create_for_data(data, cairo.FORMAT_ARGB32, w, h, w * 4)
 
 
 # ---------------------------------------------------------------- helpers
@@ -111,39 +138,54 @@ class Renderer:
         self.surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
         self._bg = None
         self._bg_key = None
+        self._images = {}   # gambar yang sudah dimuat
 
     # -------- static background (cached) --------
     def _bg_key_for(self, game):
-        return (round(game.growth, 1), game.wave_index if not game.wave_active else -1)
+        return game.wave_index
+
+    def _image_for(self, game):
+        number = min(game.wave_index + 1, len(game.cfg["waves"]))
+        path = background_path(number)
+        if path not in self._images:
+            self._images[path] = load_background(path, L.FIELD_W, L.FIELD_H)
+        return self._images[path]
 
     def _build_bg(self, game):
         s = cairo.ImageSurface(cairo.FORMAT_ARGB32, self.w, self.h)
         ctx = cairo.Context(s)
 
-        # soil base
-        grad = cairo.LinearGradient(0, L.GRID_Y, 0, L.BOTTOM_Y)
-        grad.add_color_stop_rgb(0, 0.24, 0.30, 0.18)
-        grad.add_color_stop_rgb(1, 0.17, 0.22, 0.13)
-        ctx.set_source(grad)
-        ctx.rectangle(0, L.GRID_Y, L.FIELD_W, L.FIELD_H)
-        ctx.fill()
+        image = self._image_for(game)
+        if image is not None:
+            # satu gambar penuh untuk area sawah
+            ctx.set_source_surface(image, 0, L.GRID_Y)
+            ctx.rectangle(0, L.GRID_Y, L.FIELD_W, L.FIELD_H)
+            ctx.fill()
+        else:
+            # soil base
+            grad = cairo.LinearGradient(0, L.GRID_Y, 0, L.BOTTOM_Y)
+            grad.add_color_stop_rgb(0, 0.24, 0.30, 0.18)
+            grad.add_color_stop_rgb(1, 0.17, 0.22, 0.13)
+            ctx.set_source(grad)
+            ctx.rectangle(0, L.GRID_Y, L.FIELD_W, L.FIELD_H)
+            ctx.fill()
 
         # field cells + rice
         path_cells = game.path_cells
-        for row in range(L.ROWS):
-            for col in range(L.COLS):
-                x = col * L.CELL
-                y = L.GRID_Y + row * L.CELL
-                if (col, row) in path_cells:
-                    continue
+        buildable = [(col, row) for row in range(L.ROWS) for col in range(L.COLS)
+                     if (col, row) not in path_cells]
+        for col, row in buildable:
+            x = col * L.CELL
+            y = L.GRID_Y + row * L.CELL
+            if image is None:
                 # paddy cell base
                 shade = 0.9 + 0.1 * ((col * 7 + row * 3) % 3) / 2
                 ctx.set_source_rgba(0.18 * shade, 0.34 * shade, 0.16 * shade, 1)
                 ctx.rectangle(x + 2, y + 2, L.CELL - 4, L.CELL - 4)
                 ctx.fill()
+            if image is None or SHOW_RICE:
                 # rice clumps
                 rng = random.Random(col * 131 + row * 17 + 7)
-                ctx.save()
                 for i in range(3):
                     px = x + rng.uniform(14, L.CELL - 14)
                     py = y + rng.uniform(28, L.CELL - 8)
@@ -152,18 +194,20 @@ class Renderer:
                     procedural.draw_rice(ctx, seed=col * 1000 + row * 100 + i,
                                          growth=game.growth, cell_size=L.CELL)
                     ctx.restore()
-                ctx.restore()
 
-        # subtle pematang grid
-        ctx.set_source_rgba(0.30, 0.24, 0.15, 0.35)
+        # grid tipis: hanya di petak yang bisa dibangun menara
+        for col, row in buildable:
+            ctx.rectangle(col * L.CELL + 2.5, L.GRID_Y + row * L.CELL + 2.5,
+                          L.CELL - 5, L.CELL - 5)
+        ctx.set_line_width(3)
+        ctx.set_source_rgba(0, 0, 0, GRID_ALPHA * 0.4)   # bayangan
+        ctx.stroke_preserve()
         ctx.set_line_width(1)
-        for col in range(L.COLS + 1):
-            ctx.move_to(col * L.CELL, L.GRID_Y)
-            ctx.line_to(col * L.CELL, L.BOTTOM_Y)
-        for row in range(L.ROWS + 1):
-            ctx.move_to(0, L.GRID_Y + row * L.CELL)
-            ctx.line_to(L.FIELD_W, L.GRID_Y + row * L.CELL)
+        ctx.set_source_rgba(1, 1, 1, GRID_ALPHA)         # garis terang
         ctx.stroke()
+
+        if image is not None and not SHOW_ROAD:
+            return s
 
         # enemy path (dirt road)
         pts = game.path_pts
