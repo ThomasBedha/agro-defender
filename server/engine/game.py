@@ -47,9 +47,17 @@ class Game:
         self.total_spawned = 0
         self.total_in_wave = 0
         self.new_pests_seen = set()
-        self.path_pts = path_mod.path_points()
-        self.path_cells = path_mod.path_cell_set()
-        self.buildable = L.buildable_cells()
+        # Mengambil jalur sesuai level yang dipilih.
+        level_path = cfg.get("path_cells")
+
+        # Mengubah jalur menjadi koordinat pixel.
+        self.path_pts = path_mod.path_points(level_path)
+
+        # Menentukan petak yang dilewati jalan.
+        self.path_cells = path_mod.path_cell_set(level_path)
+
+        # Menentukan petak yang boleh dibangun menara.
+        self.buildable = L.buildable_cells(level_path)
         self.events = []
         self.shot_counts = {}
 
@@ -62,6 +70,14 @@ class Game:
     # ------------------------------------------------------------ layar
     def open_levels(self):
         self.screen = "levels"
+    def is_level_unlocked(self, index):
+    # """Memeriksa apakah level sudah terbuka."""
+    # Level pertama selalu terbuka.
+        if index == 0:
+            return True
+    # Level berikutnya terbuka jika level sebelumnya
+    # sudah pernah diselesaikan.
+        return self.best_stars.get(index - 1, 0) > 0
 
     def back_to_menu(self):
         self.screen = "menu"
@@ -69,8 +85,17 @@ class Game:
     def start_level(self, index):
         if index < 0 or index >= self.level_count:
             return
+
+    # Periksa apakah level sudah terbuka.
+        if not self.is_level_unlocked(index):
+            return
+
+    # Reset kondisi permainan.
         self.reset(index)
+
+    # Masuk ke permainan.
         self.screen = "play"
+
         self.log_event("level_start", index=index)
 
     @property
@@ -140,13 +165,15 @@ class Game:
 
         if self.finished:
             if self.level_won:
-                if self.level_index + 1 < self.level_count:
-                    self.start_level(self.level_index + 1)
-                else:
-                    self.back_to_menu()
-                    self.log_event("screen", name="menu")
+        # Level berhasil diselesaikan.
+        # Kembali ke menu pemilihan level.
+                self.open_levels()
+                self.log_event("screen", name="levels")
+
             else:
+        # Jika kalah, ulangi level yang sama.
                 self.start_level(self.level_index)
+
             return
         if self._in(self.btn_menu, x, y):
             self.back_to_menu()

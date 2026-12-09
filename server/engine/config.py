@@ -12,7 +12,8 @@ def load_config(path=None):
 
 
 def apply_level(cfg, index):
-    """Return a copy of cfg where one level's values replace the defaults."""
+    """Mengambil konfigurasi sesuai level."""
+
     level = cfg["levels"][index]
     merged = dict(cfg)
     merged["waves"] = level["waves"]
@@ -23,4 +24,11 @@ def apply_level(cfg, index):
     merged["level_name"] = level["name"]
     merged["new_pests"] = level["new_pests"]
     merged["hint"] = level.get("hint", "")
+    # Mengambil jalur khusus level.
+    merged["path_cells"] = level.get(
+        "path_cells",
+        cfg.get("path_cells")
+    )
+
     return merged
+

@@ -56,11 +56,10 @@ def tower_card_index(x, y):
     return None
 
 
-def buildable_cells():
+def buildable_cells(path_cells=None):
     """Every grid cell except the road, so towers can be built anywhere."""
     from engine.path import path_cell_set
-
-    roads = path_cell_set()
+    roads = path_cell_set(path_cells)
     return {
         (col, row)
         for col in range(COLS)

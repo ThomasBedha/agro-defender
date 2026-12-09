@@ -9,7 +9,7 @@
 
 window.AUDIO = {
   music: {
-    src: null,          // contoh: "/static/assets/audio/music/bgm.mp3"
+    src: "/static/assets/audio/music/music.mp3",          /// contoh: "/static/assets/audio/music/bgm.mp3"
     volume: 0.35,       // 0 - 1
     loop: true,
   },
@@ -17,7 +17,7 @@ window.AUDIO = {
     // suara saat menara menembak
     burung_hantu: null, // contoh: "/static/assets/audio/towers/owl.mp3"
     lampu: null,        // contoh: "/static/assets/audio/towers/lamp.mp3"
-    pestisida: null,    // contoh: "/static/assets/audio/towers/spray.mp3"
+    pestisida: "/static/assets/audio/towers/pestisida.mp3",    // contoh: "/static/assets/audio/towers/spray.mp3"
   },
   ui: {
     click: null,        // klik tombol

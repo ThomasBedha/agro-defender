@@ -398,7 +398,7 @@ def draw_levels(ctx, game, renderer):
         if i >= len(levels):
             break
         terbaik = game.best_stars.get(i, 0)
-        aktif = 0 < terbaik or i == 0
+        aktif = game.is_level_unlocked(i)
 
         ctx.set_source_rgba(0.06, 0.09, 0.04, 0.85)
         ctx.arc(cx + 4, cy + 5, L.LEVEL_RADIUS, 0, 2 * math.pi)
@@ -413,8 +413,8 @@ def draw_levels(ctx, game, renderer):
         ctx.arc(cx, cy, L.LEVEL_RADIUS, 0, 2 * math.pi)
         ctx.stroke()
 
-        draw_text(ctx, str(i + 1), cx, cy + 11, 30, True,
-                  "#f2f7e2" if aktif else "#77816a", align="center")
+        label_level = str(i + 1) if aktif else "LOCK"
+        draw_text(ctx,label_level,cx,cy + 11,25 if aktif else 13,True,"#f2f7e2" if aktif else "#77816a",align="center")
 
         # label nama level di bawah bunderan
         nama = levels[i]["name"]
@@ -564,7 +564,11 @@ def _draw_result(ctx, game, cfg):
               cx, cy + 62, 15, True, "#f0d36a", align="center")
     draw_text(ctx, f"{game.stars()} bintang", cx, cy + 92, 16, True, "#ffe27a",
               align="center")
-    hint = "Klik untuk level berikutnya" if game.level_won else "Klik untuk coba lagi"
-    if game.level_won and game.level_index + 1 >= game.level_count:
-        hint = "Semua level selesai — klik untuk ulang"
+    if game.level_won:
+        if game.level_index + 1 < game.level_count:
+            hint = "Level selesai! Klik untuk kembali ke pilih level."
+        else:
+            hint = "Semua level selesai! Klik untuk kembali."
+    else:
+        hint = "Kamu kalah! Klik untuk mencoba lagi."
     draw_text(ctx, hint, cx, cy + 116, 11, False, "#a9b89a", align="center")
