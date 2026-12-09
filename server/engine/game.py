@@ -13,6 +13,8 @@ class Game:
     def __init__(self, cfg, level_index=0):
         self.base_cfg = cfg
         self.level_count = len(cfg.get("levels", [cfg]))
+        self.screen = "menu"           # menu -> levels -> play
+        self.best_stars = {}
         self.reset(level_index)
 
     def reset(self, level_index=None):
@@ -49,11 +51,27 @@ class Game:
         self.path_cells = path_mod.path_cell_set()
         self.buildable = L.buildable_cells()
         self.events = []
+        self.shot_counts = {}
 
         bottom_y = L.BOTTOM_Y + 8
         self.btn_start = (14, bottom_y, 186, 30)
         self.btn_pause = (212, bottom_y, 100, 30)
         self.btn_speed = (322, bottom_y, 60, 30)
+        self.btn_menu = (846, bottom_y, 100, 30)
+
+    # ------------------------------------------------------------ layar
+    def open_levels(self):
+        self.screen = "levels"
+
+    def back_to_menu(self):
+        self.screen = "menu"
+
+    def start_level(self, index):
+        if index < 0 or index >= self.level_count:
+            return
+        self.reset(index)
+        self.screen = "play"
+        self.log_event("level_start", index=index)
 
     @property
     def phase_name(self):
@@ -105,9 +123,34 @@ class Game:
         return rx <= x <= rx + width and ry <= y <= ry + height
 
     def handle_click(self, x, y):
+        if self.screen == "menu":
+            if L.in_rect(L.MENU_BTN, x, y):
+                self.open_levels()
+                self.log_event("screen", name="levels")
+            return
+        if self.screen == "levels":
+            if L.in_rect(L.LEVEL_BACK, x, y):
+                self.back_to_menu()
+                self.log_event("screen", name="menu")
+                return
+            index = L.level_circle_at(x, y)
+            if index is not None:
+                self.start_level(index)
+            return
+
         if self.finished:
-            if self.level_won and self.level_index + 1 < self.level_count:
-                self.reset(self.level_index + 1)
+            if self.level_won:
+                if self.level_index + 1 < self.level_count:
+                    self.start_level(self.level_index + 1)
+                else:
+                    self.back_to_menu()
+                    self.log_event("screen", name="menu")
+            else:
+                self.start_level(self.level_index)
+            return
+        if self._in(self.btn_menu, x, y):
+            self.back_to_menu()
+            self.log_event("screen", name="menu")
             return
         index = L.tower_card_index(x, y)
         if index is not None:
@@ -139,6 +182,7 @@ class Game:
             return False
         self.gold -= cost
         self.towers.append(Tower(kind, col, row, self.cfg))
+        self.log_event("build", tower=kind)
         return True
 
     def start_wave(self):
@@ -167,6 +211,8 @@ class Game:
         self.speed = 1 if self.speed != 1 else 2
 
     def update(self, dt):
+        if self.screen != "play":
+            return
         if self.paused or self.finished:
             return
         dt = dt * self.speed
@@ -235,6 +281,7 @@ class Game:
         self.effects.append(Effect("hit", color, target.x, target.y,
                                    target.x, target.y, 0.22))
         target.take_damage(tower.damage)
+        self.shot_counts[tower.kind] = self.shot_counts.get(tower.kind, 0) + 1
         if not target.alive and not target.reached_end:
             self.gold += target.reward
             self.log_event("kill", tower=tower.kind)
@@ -252,7 +299,10 @@ class Game:
         if self.wave_index >= len(self.cfg["waves"]):
             self.finished = True
             self.level_won = self.field_hp > 0
-            self.log_event("level_done", won=self.level_won)
+            stars = self.stars()
+            if stars > self.best_stars.get(self.level_index, 0):
+                self.best_stars[self.level_index] = stars
+            self.log_event("level_done", won=self.level_won, stars=stars)
 
     def log_event(self, event_type, **data):
         self.events.append({"type": event_type, **data})
@@ -262,3 +312,8 @@ class Game:
     def take_events(self):
         events, self.events = self.events, []
         return events
+
+    def take_shots(self):
+        """How many shots each tower fired since the last frame."""
+        counts, self.shot_counts = self.shot_counts, {}
+        return counts

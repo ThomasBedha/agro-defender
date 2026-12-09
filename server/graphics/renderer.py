@@ -18,15 +18,21 @@ SHOW_RICE = False   # False = padi tidak digambar di atas gambar
 SHOW_ROAD = True    # False = kalau jalan sudah ada di dalam gambar
 GRID_ALPHA = 0.45   # ketebalan warna grid: 0 (hilang) sampai 1 (jelas)
 
-
-def background_path(wave_number):
-    """background_N.jpg untuk gelombang N. Kalau tidak ada, pakai nomor
-    sebelumnya, terakhir background.jpg."""
+def background_path(wave_number, level_index=0):
+    """Foto latar untuk gelombang N, atau yang terdekat sebelumnya."""
     for n in range(wave_number, 0, -1):
-        path = ASSET_DIR / f"background_{n}.jpg"
+        for ext in (".jpg", ".JPG", ".jpeg", ".png"):
+            path = ASSET_DIR / f"background_{n}{ext}"
+            if path.exists():
+                return path
+    for ext in (".jpg", ".JPG", ".jpeg", ".png"):
+        path = ASSET_DIR / f"background{ext}"
         if path.exists():
             return path
     return ASSET_DIR / "background.jpg"
+
+
+_KEEP = []  # bytearray yang dipinjam ImageSurface; harus tetap hidup
 
 
 def load_background(path, w, h):
@@ -35,7 +41,9 @@ def load_background(path, w, h):
         return None
     img = ImageOps.fit(Image.open(path).convert("RGB"), (w, h), Image.LANCZOS)
     data = bytearray(img.convert("RGBA").tobytes("raw", "BGRA"))
-    return cairo.ImageSurface.create_for_data(data, cairo.FORMAT_ARGB32, w, h, w * 4)
+    surface = cairo.ImageSurface.create_for_data(data, cairo.FORMAT_ARGB32, w, h, w * 4)
+    _KEEP.append(data)
+    return surface
 
 
 # ---------------------------------------------------------------- helpers
@@ -138,7 +146,32 @@ class Renderer:
 
     # -------- static background (cached) --------
     def _bg_key_for(self, game):
-        return (round(game.growth, 1), game.wave_index if not game.wave_active else -1)
+        return (round(game.growth, 1), game.wave_index if not game.wave_active else -1,
+                game.level_index)
+
+    def _image_for(self, game):
+        """Background photo for the current level, chosen by wave number."""
+        wave_number = min(game.wave_index + 1, len(game.cfg["waves"]))
+        key = (game.level_index, wave_number)
+        if key in self._images:
+            return self._images[key]
+        image = None
+        path = background_path(wave_number, game.level_index)
+        if path is not None and path.is_file():
+            image = load_background(path, L.FIELD_W, L.FIELD_H)
+        self._images[key] = image
+        return image
+
+    def _full_image(self):
+        """Background photo untuk layar menu / peta level (seukuran layar)."""
+        if "full" in self._images:
+            return self._images["full"]
+        image = None
+        path = background_path(1, 0)
+        if path is not None and path.is_file():
+            image = load_background(path, L.W, L.H)
+        self._images["full"] = image
+        return image
 
     def _build_bg(self, game):
         s = cairo.ImageSurface(cairo.FORMAT_ARGB32, self.w, self.h)
@@ -261,21 +294,151 @@ class Renderer:
 
     # -------- main draw --------
     def draw(self, game, cfg):
-        bg_key = self._bg_key_for(game)
-        if self._bg is None or bg_key != self._bg_key:
-            self._bg = self._build_bg(game)
-            self._bg_key = bg_key
-
         ctx = cairo.Context(self.surface)
         ctx.set_operator(cairo.OPERATOR_SOURCE)
         ctx.set_source_rgb(0.10, 0.12, 0.08)
         ctx.paint()
+
+        if game.screen == "menu":
+            draw_menu(ctx, game, self)
+            return self.surface
+        if game.screen == "levels":
+            draw_levels(ctx, game, self)
+            return self.surface
+
+        bg_key = self._bg_key_for(game)
+        if self._bg is None or bg_key != self._bg_key:
+            self._bg = self._build_bg(game)
+            self._bg_key = bg_key
         ctx.set_source_surface(self._bg, 0, 0)
         ctx.paint()
 
         scene = self._build_scene(game, cfg)
         scene.draw(ctx)
         return self.surface
+
+
+# ---------------------------------------------------------------- layar menu
+def paint_photo(ctx, renderer, alpha=1.0):
+    """Gambar latar foto penuh layar, atau gradasi hijau kalau tidak ada."""
+    image = renderer._full_image()
+    if image is not None:
+        ctx.set_source_surface(image, 0, 0)
+        ctx.paint_with_alpha(alpha)
+    else:
+        grad = cairo.LinearGradient(0, 0, 0, L.H)
+        grad.add_color_stop_rgb(0, 0.16, 0.24, 0.12)
+        grad.add_color_stop_rgb(1, 0.07, 0.10, 0.05)
+        ctx.set_source(grad)
+        ctx.rectangle(0, 0, L.W, L.H)
+        ctx.fill()
+
+
+def bintang(ctx, cx, cy, r, warna="#ffe27a"):
+    """Gambar bintang lima sudut sederhana."""
+    palette.set_source(ctx, warna)
+    ctx.move_to(cx, cy - r)
+    for i in range(5):
+        sudut = -math.pi / 2 + i * 2 * math.pi / 5
+        ctx.line_to(cx + math.cos(sudut) * r, cy + math.sin(sudut) * r)
+        sudut2 = sudut + math.pi / 5
+        ctx.line_to(cx + math.cos(sudut2) * r * 0.45, cy + math.sin(sudut2) * r * 0.45)
+    ctx.close_path()
+    ctx.fill()
+
+
+def draw_menu(ctx, game, renderer):
+    paint_photo(ctx, renderer, 1.0)
+    # lapisan gelap supaya tulisan terbaca
+    ctx.set_source_rgba(0.04, 0.07, 0.03, 0.55)
+    ctx.rectangle(0, 0, L.W, L.H)
+    ctx.fill()
+
+    draw_text(ctx, "AGRO DEFENDER", L.W / 2, 218, 54, True, "#d7ea9a", align="center")
+    draw_text(ctx, "Tower Defense Hama Padi", L.W / 2, 252, 18, False, "#c3d3a6",
+              align="center")
+    draw_text(ctx, "Kenali hama, pilih menara PHT, dan selamatkan panen.",
+              L.W / 2, 286, 13, False, "#9fb186", align="center")
+
+    _button(ctx, L.MENU_BTN, "MULAI", enabled=True, besar=True)
+
+    draw_text(ctx, "Tugas Besar Grafika Komputer — Universitas Sriwijaya",
+              L.W / 2, 470, 11, False, "#8b9a76", align="center")
+    draw_text(ctx, "Klik MULAI atau tekan 1 / 2 / 3 untuk memilih level",
+              L.W / 2, 492, 11, False, "#7d8b6a", align="center")
+
+
+def draw_levels(ctx, game, renderer):
+    paint_photo(ctx, renderer, 1.0)
+    ctx.set_source_rgba(0.04, 0.07, 0.03, 0.72)
+    ctx.rectangle(0, 0, L.W, L.H)
+    ctx.fill()
+
+    draw_text(ctx, "PILIH LEVEL", L.W / 2, 96, 30, True, "#d7ea9a", align="center")
+    draw_text(ctx, "Jalur musim tanam: makin ke kanan, makin berat",
+              L.W / 2, 124, 12, False, "#9fb186", align="center")
+
+    # jalur melengkung antar bunderan level
+    jalur = L.LEVEL_SPOTS
+    ctx.set_line_width(10)
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    palette.set_source(ctx, "#2f4123")
+    procedural.catmull_rom_to_path(ctx, jalur)
+    ctx.stroke()
+    ctx.set_line_width(3)
+    ctx.set_dash([9, 11])
+    palette.set_source(ctx, "#a8c47a", 0.7)
+    procedural.catmull_rom_to_path(ctx, jalur)
+    ctx.stroke()
+    ctx.set_dash([])
+
+    levels = game.base_cfg["levels"]
+    for i, (cx, cy) in enumerate(jalur):
+        if i >= len(levels):
+            break
+        terbaik = game.best_stars.get(i, 0)
+        aktif = 0 < terbaik or i == 0
+
+        ctx.set_source_rgba(0.06, 0.09, 0.04, 0.85)
+        ctx.arc(cx + 4, cy + 5, L.LEVEL_RADIUS, 0, 2 * math.pi)
+        ctx.fill()
+
+        palette.set_source(ctx, "#33501f" if aktif else "#2a2f24")
+        ctx.arc(cx, cy, L.LEVEL_RADIUS, 0, 2 * math.pi)
+        ctx.fill()
+
+        palette.set_source(ctx, "#b9dd7a" if aktif else "#4b5540")
+        ctx.set_line_width(3)
+        ctx.arc(cx, cy, L.LEVEL_RADIUS, 0, 2 * math.pi)
+        ctx.stroke()
+
+        draw_text(ctx, str(i + 1), cx, cy + 11, 30, True,
+                  "#f2f7e2" if aktif else "#77816a", align="center")
+
+        # label nama level di bawah bunderan
+        nama = levels[i]["name"]
+        draw_text(ctx, nama, cx, cy + L.LEVEL_RADIUS + 22, 11, True, "#d3e0bb",
+                  align="center")
+        draw_text(ctx, f"Cuaca x{levels[i]['weather_factor']:.1f}",
+                  cx, cy + L.LEVEL_RADIUS + 38, 10, False, "#93a37d", align="center")
+
+        # bintang yang sudah didapat
+        for b in range(3):
+            bx = cx - 16 + b * 16
+            by = cy - L.LEVEL_RADIUS - 16
+            if b < terbaik:
+                bintang(ctx, bx, by, 7)
+            else:
+                ctx.set_source_rgba(1, 1, 1, 0.18)
+                ctx.arc(bx, by, 3.4, 0, 2 * math.pi)
+                ctx.fill()
+
+    _button(ctx, L.LEVEL_BACK, "Kembali", enabled=True)
+    draw_text(ctx, "Klik bunderan level untuk mulai bermain.",
+              L.W / 2, 470, 11, False, "#8b9a76", align="center")
+    draw_text(ctx, "Tekan 1 / 2 / 3 untuk memilih level",
+              L.W / 2, 490, 11, False, "#7d8b6a", align="center")
 
 
 # ---------------------------------------------------------------- HUD
@@ -290,13 +453,13 @@ def draw_hud(ctx, game, cfg):
     ctx.line_to(L.W, L.TOP)
     ctx.stroke()
 
-    draw_text(ctx, "AGRO DEFENDER", 14, 30, 18, True, "#cfe08a")
-    draw_text(ctx, f"Level {game.level_index + 1}: {game.level_name}", 160, 30, 13, False, "#bfe0a0")
-    draw_text(ctx, f"Poin Tani: {game.gold}", 420, 30, 14, True, "#f0d36a")
-    draw_text(ctx, f"Gelombang: {game.wave_label()}", 570, 30, 14, False, "#e9e4d0")
-    draw_text(ctx, f"Fase: {game.phase_name}", 700, 30, 12, False, "#bfe0a0")
-    draw_text(ctx, f"Cuaca x{game.weather:.1f}", 830, 30, 13, True, "#9fd0e0")
-    draw_text(ctx, f"Padi: {max(0, game.field_hp):.0f}%", 900, 30, 12, True,
+    draw_text(ctx, "AGRO DEFENDER", 12, 29, 15, True, "#cfe08a")
+    draw_text(ctx, f"Level {game.level_index + 1}: {game.level_name}", 154, 28, 11, False, "#bfe0a0")
+    draw_text(ctx, f"Poin Tani: {game.gold}", 352, 29, 12, True, "#f0d36a")
+    draw_text(ctx, f"Gelombang: {game.wave_label()}", 458, 29, 12, False, "#e9e4d0")
+    draw_text(ctx, f"Fase: {game.phase_name}", 568, 28, 11, False, "#bfe0a0")
+    draw_text(ctx, f"Cuaca x{game.weather:.1f}", 702, 29, 11, True, "#9fd0e0")
+    draw_text(ctx, f"Padi: {max(0, game.field_hp):.0f}%", 792, 29, 11, True,
               "#e88" if game.field_hp < 40 else "#cfe08a")
 
     # tower panel
@@ -351,6 +514,7 @@ def draw_hud(ctx, game, cfg):
             enabled=not game.wave_active)
     _button(ctx, game.btn_pause, "Lanjut" if game.paused else "Jeda", enabled=game.wave_active)
     _button(ctx, game.btn_speed, f"{game.speed:g}x", enabled=True)
+    _button(ctx, game.btn_menu, "Menu", enabled=True)
 
     if game.paused:
         draw_text(ctx, "DIJEDA", L.FIELD_W / 2, L.GRID_Y + L.FIELD_H / 2, 34, True,
@@ -360,7 +524,7 @@ def draw_hud(ctx, game, cfg):
         _draw_result(ctx, game, cfg)
 
 
-def _button(ctx, rect, label, enabled=True):
+def _button(ctx, rect, label, enabled=True, besar=False):
     x, y, w, h = rect
     palette.set_source(ctx, "#3a4530" if enabled else "#2a2f24")
     rounded_rect(ctx, x, y, w, h, 7)
@@ -369,7 +533,8 @@ def _button(ctx, rect, label, enabled=True):
     ctx.set_line_width(1.5)
     rounded_rect(ctx, x, y, w, h, 7)
     ctx.stroke()
-    draw_text(ctx, label, x + w / 2, y + h / 2 + 5, 12, True,
+    ukuran = 22 if besar else 12
+    draw_text(ctx, label, x + w / 2, y + h / 2 + (8 if besar else 5), ukuran, True,
               "#e9e4d0" if enabled else "#7a7a6a", align="center")
 
 

@@ -25,6 +25,14 @@ CARD_H = 104
 CARD_GAP = 8
 CARD_Y0 = PANEL_Y + 12
 
+# menu
+MENU_BTN = (380, 372, 200, 46)
+
+# peta level: posisi bunderan level (x, y) + jari-jari
+LEVEL_RADIUS = 38
+LEVEL_SPOTS = [(210, 384), (480, 268), (750, 352)]
+LEVEL_BACK = (24, 480, 120, 36)
+
 
 def cell_center(col, row):
     return (col * CELL + CELL / 2, GRID_Y + row * CELL + CELL / 2)
@@ -59,3 +67,15 @@ def buildable_cells():
         for row in range(ROWS)
         if (col, row) not in roads
     }
+
+
+def in_rect(rect, x, y):
+    rx, ry, rw, rh = rect
+    return rx <= x <= rx + rw and ry <= y <= ry + rh
+
+
+def level_circle_at(x, y):
+    for i, (cx, cy) in enumerate(LEVEL_SPOTS):
+        if (x - cx) ** 2 + (y - cy) ** 2 <= LEVEL_RADIUS ** 2:
+            return i
+    return None

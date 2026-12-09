@@ -56,6 +56,8 @@ body {
   font-size: 12px;
 }
 
+.stage-note { font-size: 11.5px; color: var(--muted); }
+
 .stage-bar .spacer { flex: 1; }
 
 button.ghost {

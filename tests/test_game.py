@@ -113,6 +113,7 @@ class GameTests(unittest.TestCase):
 
     def test_enemies_that_reach_the_end_damage_the_field(self):
         game = self.Game(self.cfg, 0)
+        game.screen = "play"
         game.spawn_enemy("tikus")
         for _ in range(4000):
             game.update(0.125)
@@ -122,11 +123,46 @@ class GameTests(unittest.TestCase):
 
     def test_new_pest_event_fires_once(self):
         game = self.Game(self.cfg, 1)
+        game.screen = "play"
         game.spawn_enemy("keong")
         game.spawn_enemy("keong")
         events = [e for e in game.take_events() if e["type"] == "pest"]
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["kind"], "keong")
+
+    def test_screen_flow_menu_levels_play(self):
+        from graphics import layout as L
+
+        game = self.Game(self.cfg, 0)
+        self.assertEqual(game.screen, "menu")
+        game.handle_click(L.MENU_BTN[0] + 5, L.MENU_BTN[1] + 5)
+        self.assertEqual(game.screen, "levels")
+        cx, cy = L.LEVEL_SPOTS[2]
+        game.handle_click(cx, cy)
+        self.assertEqual(game.screen, "play")
+        self.assertEqual(game.level_index, 2)
+        game.handle_click(game.btn_menu[0] + 5, game.btn_menu[1] + 5)
+        self.assertEqual(game.screen, "menu")
+
+    def test_update_does_nothing_outside_play(self):
+        game = self.Game(self.cfg, 0)
+        game.start_wave()
+        before = len(game.enemies)
+        game.update(1.0)
+        self.assertEqual(len(game.enemies), before)
+
+    def test_fire_reports_tower_shots(self):
+        game = self.Game(self.cfg, 0)
+        game.screen = "play"
+        game.selected = 1
+        cell = next(iter(game.buildable))
+        game.build(cell[0], cell[1])
+        game.spawn_enemy("penggerek")
+        tower = game.towers[0]
+        game._fire(tower, game.enemies[0])
+        shots = game.take_shots()
+        self.assertEqual(shots.get("lampu"), 1)
+        self.assertEqual(game.take_shots(), {})
 
     def test_render_each_level(self):
         from graphics.renderer import Renderer

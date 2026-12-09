@@ -3,7 +3,6 @@ const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const statusEl = document.getElementById("status");
 const modal = document.getElementById("modal");
-const levelSelect = document.getElementById("level-select");
 const towerList = document.getElementById("tower-keys");
 
 let ws = null;
@@ -24,8 +23,7 @@ function connect() {
     ws.close();
   }
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  const level = levelSelect ? levelSelect.value : 0;
-  ws = new WebSocket(`${proto}//${location.host}/ws?level=${level}`);
+  ws = new WebSocket(`${proto}//${location.host}/ws`);
   ws.binaryType = "arraybuffer";
 
   ws.onopen = () => {
@@ -64,8 +62,17 @@ function send(obj) {
 function handleEvent(ev) {
   if (ev.type === "level") {
     onLevel(ev);
+  } else if (ev.type === "level_start") {
+    Sound.unlock();
+  } else if (ev.type === "shots") {
+    Object.entries(ev.counts || {}).forEach(([kind, n]) => {
+      if (n > 0) Sound.tower(kind);
+    });
+  } else if (ev.type === "build") {
+    Sound.build();
   } else if (ev.type === "pest" && pests[ev.kind] && !seenPests.has(ev.kind)) {
     pestQueue.push(ev.kind);
+    Sound.pest();
     maybeShowNextPest();
   } else if (ev.type === "leak") {
     Sound.leak();
@@ -78,9 +85,8 @@ function onLevel(ev) {
   levelInfo = ev;
   seenPests.clear();
   pestQueue = [];
-  if (levelSelect && String(levelSelect.value) !== String(ev.index)) {
-    levelSelect.value = String(ev.index);
-  }
+  const catatan = document.getElementById("stage-note");
+  if (catatan) catatan.textContent = `Level ${ev.index + 1}: ${ev.name}`;
   renderTowerKeys(ev.towers || []);
   const tip = document.getElementById("level-tip");
   if (tip) {
@@ -109,7 +115,7 @@ function maybeShowNextPest() {
   const kind = pestQueue.shift();
   if (!kind) return;
   seenPests.add(kind);
-  Sound.newPest();
+  Sound.pest();
   openPest(kind);
 }
 
@@ -139,6 +145,7 @@ modal.addEventListener("click", (ev) => {
 });
 
 window.addEventListener("keydown", (ev) => {
+  Sound.unlock();
   if (ev.key === "Escape" && !modal.hidden) {
     closePest();
     return;
@@ -148,7 +155,6 @@ window.addEventListener("keydown", (ev) => {
     send({ type: "select", index: parseInt(ev.key, 10) - 1 });
   } else if (ev.code === "Space") {
     ev.preventDefault();
-    Sound.wave();
     send({ type: "start" });
   } else if (ev.key.toLowerCase() === "p") {
     send({ type: "pause" });
@@ -156,6 +162,8 @@ window.addEventListener("keydown", (ev) => {
     send({ type: "speed" });
   } else if (ev.key.toLowerCase() === "r") {
     send({ type: "restart" });
+  } else if (ev.key.toLowerCase() === "m") {
+    send({ type: "menu" });
   }
 });
 
@@ -211,21 +219,18 @@ function canvasXY(ev) {
 }
 
 canvas.addEventListener("click", (ev) => {
+  Sound.click();
+  Sound.unlock();
   const { x, y } = canvasXY(ev);
-  Sound.build();
   send({ type: "click", x, y });
 });
 
 canvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
 
-if (levelSelect) {
-  levelSelect.addEventListener("change", () => connect());
-}
-
 const soundToggle = document.getElementById("sound-toggle");
 if (soundToggle) {
   soundToggle.addEventListener("click", () => {
-    Sound.toggle(Sound.muted);
+    Sound.mute(Sound.muted);
     soundToggle.textContent = Sound.muted ? "Suara: mati" : "Suara: nyala";
   });
 }

@@ -10,12 +10,7 @@
   <div class="app">
     <main class="stage">
       <div class="stage-bar">
-        <label for="level-select">Level</label>
-        <select id="level-select">
-          <option value="0">1 &mdash; Serangan Awal Padi Muda (cuaca &times;1,0)</option>
-          <option value="1">2 &mdash; Serangan Keong Mas (cuaca &times;1,1)</option>
-          <option value="2">3 &mdash; Menjelang Panen (cuaca &times;1,2)</option>
-        </select>
+        <span class="stage-note" id="stage-note">Pilih level lewat peta di dalam game</span>
         <span class="spacer"></span>
         <button id="sound-toggle" class="ghost" type="button">Suara: nyala</button>
       </div>
@@ -101,6 +96,7 @@
     </div>
   </div>
 
+  <script src="/static/assets/audio/audio-config.js"></script>
   <script src="/static/audio.js"></script>
   <script src="/static/main.js"></script>
 </body>

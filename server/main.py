@@ -81,8 +81,9 @@ async def ws_session(ws: WebSocket, level: int = 0):
     await ws.accept()
     level = max(0, min(level, len(CFG.get("levels", [1])) - 1))
     game = Game(CFG, level)
+    game.screen = "menu"
     renderer = Renderer()
-    await ws.send_text(level_payload(game))
+    sent_level = None
     await send_frame(ws, renderer.draw(game, CFG))
 
     inbox = asyncio.Queue()
@@ -109,7 +110,6 @@ async def ws_session(ws: WebSocket, level: int = 0):
                 except (ValueError, TypeError):
                     continue
                 t = data.get("type")
-                previous_level = game.level_index
                 if t == "click":
                     game.handle_click(data["x"], data["y"])
                 elif t == "start":
@@ -120,17 +120,24 @@ async def ws_session(ws: WebSocket, level: int = 0):
                     game.cycle_speed()
                 elif t == "select":
                     game.selected = max(0, min(int(data.get("index", 0)), 2))
+                elif t == "level":
+                    game.start_level(max(0, min(int(data.get("index", 0)), 2)))
+                elif t == "menu":
+                    game.back_to_menu()
                 elif t == "restart":
                     game.reset()
-                if game.level_index != previous_level:
+                if game.screen == "play" and game.level_index != sent_level:
+                    sent_level = game.level_index
                     await ws.send_text(level_payload(game))
+                elif game.screen != "play":
+                    sent_level = None
                 dirty = True
 
             now = time.monotonic()
             dt = now - last
             last = now
 
-            if game.wave_active and not game.paused and not game.finished:
+            if game.screen == "play" and game.wave_active and not game.paused and not game.finished:
                 acc += dt
                 steps = 0
                 while acc >= TICK and steps < 5:
@@ -149,6 +156,9 @@ async def ws_session(ws: WebSocket, level: int = 0):
                 await ws.send_bytes(payload)
                 for event in game.take_events():
                     await ws.send_text(json.dumps(event))
+                shots = game.take_shots()
+                if shots:
+                    await ws.send_text(json.dumps({"type": "shots", "counts": shots}))
             await asyncio.sleep(0.006)
     except WebSocketDisconnect:
         pass

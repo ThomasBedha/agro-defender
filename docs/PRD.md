@@ -156,10 +156,19 @@ Bintang dihitung dari sisa kesehatan padi: 3★ bila ≥90%, 2★ bila ≥65%, 1
 
 ## 11. Layar
 
-1. **Bermain (960×540):** bilah atas berisi nama level, Poin Tani, gelombang, fase, cuaca, dan kesehatan padi; area sawah 12×7; panel menara di kanan; bilah bawah berisi bar progres dan tombol mulai, jeda, kecepatan.
-2. **Hasil Panen:** overlay hasil, bintang, dan rincian kehilangan per hama.
+1. **Menu Utama:** foto latar sawah, judul game, dan tombol **MULAI** besar.
+2. **Peta Level:** jalur melengkung antar tiga bunderan level. Tiap bunderan memuat nomor, nama level, pengali cuaca, bintang yang sudah didapat, plus tombol **Kembali**.
+2. **Hasil Panen:** overlay hasil, bintang, dan rincian kehilangan per hama. Klik melanjutkan ke level berikutnya, mengulang level, atau kembali ke menu.
 3. **Panel samping web:** Cara Bermain (termasuk arti "Cuaca ×1,0"), Buku Hama, Sumber Data, dan kredit tim.
 4. **Kartu Hama:** modal yang muncul otomatis saat hama baru pertama kali muncul di suatu level.
+
+## 11a. Audio
+
+- Efek suara dan musik latar diputar di peramban memakai Web Audio.
+- Template konfigurasi ada di `client/assets/audio/audio-config.js`. Isi path untuk musik latar, suara tiap menara (burung hantu, lampu, pestisida), dan efek antarmuka. Petunjuk lengkap di `client/assets/audio/README.md`.
+- Slot yang dibiarkan kosong otomatis memakai suara sintesis, jadi game tetap berbunyi tanpa file asli.
+- Server mengirim paket `shots` berisi jumlah tembakan per jenis menara agar klien memutar suara menara yang tepat.
+- Tombol **Suara: nyala/mati** menyimpan pilihan di `localStorage`.
 
 ## 12. Arsitektur
 
@@ -167,7 +176,7 @@ Bintang dihitung dari sisa kesehatan padi: 3★ bila ≥90%, 2★ bila ≥65%, 1
 - **Klien:** HTML5 Canvas, JavaScript, Web Audio untuk efek suara.
 - **Loop:** simulasi 60 tick per detik selama gelombang aktif, frame dikirim paling banyak 24 per detik, encode JPEG dijalankan di thread terpisah.
 - **Cache statis:** latar sawah dirender sekali lalu disalin dengan `set_source_surface`.
-- **Event:** server mengirim pesan JSON `level`, `pest`, `leak`, dan `level_done` di samping frame biner.
+- **Event:** server mengirim pesan JSON `level`, `level_start`, `pest`, `build`, `shots`, `leak`, dan `level_done` di samping frame biner.
 
 ## 13. Kriteria Keberhasilan
 
