@@ -7,19 +7,21 @@ PATH_CELLS = [
 ]
 
 
+def _all_cells():
+    """Semua petak yang dilewati jalan, termasuk yang di antara dua belokan."""
+    cells = [PATH_CELLS[0]]
+    for (c1, r1), (c2, r2) in zip(PATH_CELLS, PATH_CELLS[1:]):
+        steps = max(abs(c2 - c1), abs(r2 - r1))
+        for i in range(1, steps + 1):
+            cells.append((c1 + (c2 - c1) * i // steps, r1 + (r2 - r1) * i // steps))
+    return cells
+
+
 def path_points():
-    pts = []
-    for col, row in PATH_CELLS:
-        x, y = L.cell_center(col, row)
-        pts.append((x, y))
-    return pts
+    return [L.cell_center(col, row) for col, row in _all_cells()]
 
 
 def path_cell_set():
     """Cells occupied by the road (not buildable)."""
-    cells = set()
-    for col, row in PATH_CELLS:
-        col = max(0, min(L.COLS - 1, col))
-        row = max(0, min(L.ROWS - 1, row))
-        cells.add((col, row))
-    return cells
+    return {(col, row) for col, row in _all_cells()
+            if 0 <= col < L.COLS and 0 <= row < L.ROWS}
