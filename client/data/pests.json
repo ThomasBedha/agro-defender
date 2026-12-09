@@ -1,0 +1,50 @@
+{
+  "tikus": {
+    "name": "Tikus sawah",
+    "kind": "Hama hewan",
+    "source": "Berasal dari ekosistem sawah dan pematang sekitar lahan. Tikus sawah (Rattus argentiventer) memakai tanggul, pematang, dan saluran irigasi sebagai jalur pergerakan.",
+    "cause": "Muncul saat fase generatif karena bunting dan malai padi menjadi sumber makanan utama. Populasi meledak bila pematang tidak dibersihkan dan ada tumpukan jerami sebagai sarang.",
+    "treatment": "Gropyokan bersama, sanitasi pematang, pemasangan trap barrier system (TBS) di petak terluar, dan pelestarian burung hantu (Tyto alba) sebagai predator alami.",
+    "note": "Tikus menyerang mulai fase bunting sampai panen. Satu serangan bisa merusak anakan dan malai sekaligus."
+  },
+  "penggerek": {
+    "name": "Penggerek batang",
+    "kind": "Hama serangga",
+    "source": "Datang dari sisa jerami dan tunggul padi musim sebelumnya tempat larva bertahan. Ngengat dewasa terbang aktif pada malam hari dan tertarik cahaya lampu.",
+    "cause": "Padi yang ditanam tidak serempak memberi jendela makanan sepanjang musim. Larva masuk ke batang dan memakan jaringan sehingga malai mati (sundep) atau bulir kosong (beluk).",
+    "treatment": "Tanam serempak dalam satu hamparan, pengaturan air bergilir, lampu perangkap untuk ngengat, dan pengendalian hayati seperti Trichogramma.",
+    "note": "Gejala khas: anakan mati di tengah (sundep) dan malai putih hampa (beluk)."
+  },
+  "wereng": {
+    "name": "Wereng cokelat",
+    "kind": "Hama serangga",
+    "source": "Menetap pada rumpun padi dan rumput inang di sekitar sawah. Sayapnya menyesuaikan diri: individu bersayap panjang terbang mengikuti angin saat populasi padat.",
+    "cause": "Pemakaian pestisida berspektrum luas membunuh musuh alami, sehingga ledakan populasi sulit ditahan. Cuaca lembap dan pemupukan nitrogen berlebih mempercepat perkembangan.",
+    "treatment": "Varietas tahan wereng, gantian varietas antar musim, pengamatan rutin ambang kendali, dan insektisida selektif hanya bila populasi melewati ambang.",
+    "note": "Serangan berat menyebabkan hopperburn: rumpun mengering seperti terbakar."
+  },
+  "kresek": {
+    "name": "Kresek (HDB)",
+    "kind": "Penyakit bakteri",
+    "source": "Disebabkan Xanthomonas oryzae pv. oryzae yang terbawa benih, sisa tanaman sakit, dan air irigasi. Bakteri masuk lewat luka daun atau stomata.",
+    "cause": "Angin kencang, hujan lebat, dan genangan air membantu penyebaran. Pemupukan nitrogen tinggi membuat daun lemas dan mudah terinfeksi.",
+    "treatment": "Gunakan varietas tahan dan benih sehat, atur pemupukan nitrogen, perbaiki drainase, dan sanitasi sisa tanaman sakit.",
+    "note": "Daun mengering kelabu kehijauan dari tepi sebagai gejala awal, lalu melipat seperti layu."
+  },
+  "keong": {
+    "name": "Keong mas",
+    "kind": "Hama moluska",
+    "source": "Siput air tawar Pomacea canaliculata yang masuk lewat saluran irigasi dan terbawa air banjir. Telurnya diletakkan berkelompok di batang padi dan pematang.",
+    "cause": "Sawah tergenang saat tanam baru memberi ruang gerak luas. Keong memakan anakan muda sehingga tanaman hilang pada petak yang airnya tidak diatur.",
+    "treatment": "Atur air dangkal saat pindah tanam, bibit lebih tua dan lebih banyak per rumpun, pengambilan keong dan telur secara manual, serta umpan daun talas.",
+    "note": "Kerusakan paling parah pada 15 hari pertama setelah tanam."
+  },
+  "blas": {
+    "name": "Blas (jamur)",
+    "kind": "Penyakit jamur",
+    "source": "Spesies Pyricularia oryzae yang bertahan pada sisa jerami dan benih. Sporanya terbawa angin dan menempel pada daun saat kelembapan tinggi.",
+    "cause": "Embun pagi lama, hujan berkepanjangan, dan nitrogen berlebih memicu infeksi. Sistem tanam rapat membuat angin sulit keringkan kanopi.",
+    "treatment": "Varietas tahan blas, tanam tidak terlalu rapat, pemupukan nitrogen berimbang dengan kalium, dan fungisida bila gejala awal muncul.",
+    "note": "Bercak berbentuk belah ketupat kelabu dengan tepi cokelat adalah ciri paling jelas."
+  }
+}

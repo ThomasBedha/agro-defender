@@ -46,3 +46,16 @@ def tower_card_index(x, y):
         if rx <= x <= rx + rw and ry <= y <= ry + rh:
             return i
     return None
+
+
+def buildable_cells():
+    """Every grid cell except the road, so towers can be built anywhere."""
+    from engine.path import path_cell_set
+
+    roads = path_cell_set()
+    return {
+        (col, row)
+        for col in range(COLS)
+        for row in range(ROWS)
+        if (col, row) not in roads
+    }

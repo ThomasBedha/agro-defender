@@ -5,8 +5,7 @@
     "note": "Kecepatan, HP, harga menara, dan cooldown adalah asumsi desain untuk keseimbangan permainan."
   },
   "field_hp": 100,
-  "start_gold": 130,
-  "wave_count": 8,
+  "start_gold": 150,
   "base_yield_ton_ha": 5.29,
   "enemy_weights": {
     "penggerek": 0.384,
@@ -16,24 +15,289 @@
   },
   "weather_factor": 1.0,
   "enemies": {
-    "tikus":    { "name": "Tikus sawah",    "hp": 60, "speed": 26, "reward": 8,  "damage": 10, "flying": false, "radius": 11 },
-    "penggerek":{ "name": "Penggerek batang","hp": 22, "speed": 55, "reward": 5,  "damage": 6,  "flying": true,  "radius": 8 },
-    "wereng":   { "name": "Wereng cokelat", "hp": 14, "speed": 40, "reward": 3,  "damage": 4,  "flying": true,  "radius": 6 },
-    "kresek":   { "name": "Kresek (HDB)",   "hp": 30, "speed": 34, "reward": 4,  "damage": 5,  "flying": true,  "radius": 9 }
+    "tikus": {
+      "name": "Tikus sawah",
+      "hp": 60,
+      "speed": 26,
+      "reward": 8,
+      "damage": 10,
+      "flying": false,
+      "radius": 11
+    },
+    "penggerek": {
+      "name": "Penggerek batang",
+      "hp": 22,
+      "speed": 55,
+      "reward": 5,
+      "damage": 6,
+      "flying": true,
+      "radius": 8
+    },
+    "wereng": {
+      "name": "Wereng cokelat",
+      "hp": 14,
+      "speed": 40,
+      "reward": 3,
+      "damage": 4,
+      "flying": true,
+      "radius": 6
+    },
+    "kresek": {
+      "name": "Kresek (HDB)",
+      "hp": 30,
+      "speed": 34,
+      "reward": 4,
+      "damage": 5,
+      "flying": true,
+      "radius": 9
+    },
+    "keong": {
+      "name": "Keong mas",
+      "hp": 95,
+      "speed": 17,
+      "reward": 11,
+      "damage": 14,
+      "flying": false,
+      "radius": 12
+    },
+    "blas": {
+      "name": "Blas (jamur)",
+      "hp": 40,
+      "speed": 46,
+      "reward": 7,
+      "damage": 8,
+      "flying": true,
+      "radius": 8
+    }
   },
   "towers": {
-    "burung_hantu": { "name": "Rumah Burung Hantu", "cost": 45, "range": 150, "damage": 26, "cooldown": 1.4, "targets_flying": false, "color": "#8a5a2b" },
-    "lampu":        { "name": "Lampu Perangkap",    "cost": 35, "range": 110, "damage": 9,  "cooldown": 0.5, "targets_flying": true,  "color": "#e0a92e" },
-    "pestisida":    { "name": "Penyemprot Pestisida","cost": 70, "range": 130, "damage": 18, "cooldown": 1.1, "targets_flying": true,  "color": "#5f9e4f" }
+    "burung_hantu": {
+      "name": "Rumah Burung Hantu",
+      "cost": 45,
+      "range": 150,
+      "damage": 26,
+      "cooldown": 1.4,
+      "targets_flying": false,
+      "color": "#8a5a2b"
+    },
+    "lampu": {
+      "name": "Lampu Perangkap",
+      "cost": 35,
+      "range": 110,
+      "damage": 9,
+      "cooldown": 0.5,
+      "targets_flying": true,
+      "color": "#e0a92e"
+    },
+    "pestisida": {
+      "name": "Penyemprot Pestisida",
+      "cost": 70,
+      "range": 130,
+      "damage": 18,
+      "cooldown": 1.1,
+      "targets_flying": true,
+      "color": "#5f9e4f"
+    }
   },
-  "waves": [
-    { "phase": "Vegetatif awal",  "spawns": [["penggerek", 8], ["tikus", 2]],  "interval": 1.0 },
-    { "phase": "Vegetatif awal",  "spawns": [["penggerek", 10], ["tikus", 3]], "interval": 0.9 },
-    { "phase": "Vegetatif akhir", "spawns": [["wereng", 10], ["kresek", 4]],   "interval": 0.8 },
-    { "phase": "Vegetatif akhir", "spawns": [["wereng", 12], ["kresek", 6], ["tikus", 2]], "interval": 0.75 },
-    { "phase": "Generatif",       "spawns": [["penggerek", 10], ["tikus", 5]], "interval": 0.8 },
-    { "phase": "Generatif",       "spawns": [["penggerek", 12], ["tikus", 6], ["kresek", 4]], "interval": 0.7 },
-    { "phase": "Pemasakan",       "spawns": [["tikus", 8], ["penggerek", 8]],  "interval": 0.7 },
-    { "phase": "Menjelang panen", "spawns": [["tikus", 12], ["penggerek", 10], ["wereng", 8]], "interval": 0.6 }
+  "levels": [
+    {
+      "id": 1,
+      "name": "Serangan Awal Padi Muda",
+      "start_gold": 140,
+      "field_hp": 100,
+      "weather_factor": 1.0,
+      "hint": "Penggerek batang terbang dan tidak bisa diserang Rumah Burung Hantu. Bangun Lampu Perangkap untuk hama terbang.",
+      "new_pests": [],
+      "waves": [
+        {
+          "phase": "Vegetatif awal",
+          "spawns": [
+            [
+              "penggerek",
+              10
+            ],
+            [
+              "tikus",
+              4
+            ]
+          ],
+          "interval": 1.0
+        },
+        {
+          "phase": "Vegetatif awal",
+          "spawns": [
+            [
+              "penggerek",
+              14
+            ],
+            [
+              "tikus",
+              6
+            ]
+          ],
+          "interval": 0.9
+        },
+        {
+          "phase": "Vegetatif akhir",
+          "spawns": [
+            [
+              "wereng",
+              14
+            ],
+            [
+              "kresek",
+              8
+            ],
+            [
+              "tikus",
+              4
+            ]
+          ],
+          "interval": 0.85
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Serangan Keong Mas",
+      "start_gold": 120,
+      "field_hp": 100,
+      "weather_factor": 1.1,
+      "hint": "Keong mas berjalan lambat tetapi HP-nya besar. Penyemprot Pestisida lebih hemat untuk hama ini.",
+      "new_pests": [
+        "keong"
+      ],
+      "waves": [
+        {
+          "phase": "Vegetatif akhir",
+          "spawns": [
+            [
+              "wereng",
+              12
+            ],
+            [
+              "kresek",
+              6
+            ],
+            [
+              "tikus",
+              2
+            ]
+          ],
+          "interval": 0.8
+        },
+        {
+          "phase": "Generatif",
+          "spawns": [
+            [
+              "keong",
+              4
+            ],
+            [
+              "penggerek",
+              10
+            ],
+            [
+              "tikus",
+              4
+            ]
+          ],
+          "interval": 0.8
+        },
+        {
+          "phase": "Generatif",
+          "spawns": [
+            [
+              "keong",
+              6
+            ],
+            [
+              "penggerek",
+              12
+            ],
+            [
+              "tikus",
+              6
+            ],
+            [
+              "kresek",
+              4
+            ]
+          ],
+          "interval": 0.75
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Menjelang Panen",
+      "start_gold": 110,
+      "field_hp": 95,
+      "weather_factor": 1.2,
+      "hint": "Blas menyerang cepat dan menumpuk di gelombang akhir. Sisakan Poin Tani untuk menara kedua di dekat belokan.",
+      "new_pests": [
+        "blas"
+      ],
+      "waves": [
+        {
+          "phase": "Pemasakan",
+          "spawns": [
+            [
+              "tikus",
+              7
+            ],
+            [
+              "penggerek",
+              7
+            ],
+            [
+              "keong",
+              2
+            ]
+          ],
+          "interval": 0.7
+        },
+        {
+          "phase": "Pemasakan",
+          "spawns": [
+            [
+              "blas",
+              7
+            ],
+            [
+              "tikus",
+              9
+            ],
+            [
+              "wereng",
+              7
+            ]
+          ],
+          "interval": 0.65
+        },
+        {
+          "phase": "Menjelang panen",
+          "spawns": [
+            [
+              "blas",
+              10
+            ],
+            [
+              "tikus",
+              10
+            ],
+            [
+              "penggerek",
+              9
+            ],
+            [
+              "keong",
+              3
+            ]
+          ],
+          "interval": 0.6
+        }
+      ]
+    }
   ]
 }

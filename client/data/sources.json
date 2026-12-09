@@ -1,0 +1,56 @@
+[
+  {
+    "type": "buku",
+    "title": "Pengantar Pengelolaan Terpadu Hama dan Penyakit Tanaman",
+    "author": "Dosen Program Studi Proteksi Tanaman, Universitas Sriwijaya",
+    "year": 2024,
+    "publisher": "Yayasan Kita Menulis",
+    "url": "https://repository.unsri.ac.id/176829/",
+    "used_for": "Dasar konsep PHT, siklus hidup hama dan penyakit utama padi"
+  },
+  {
+    "type": "jurnal",
+    "title": "Rapid Assessments of the Rice Brown Planthopper (Nilaparvata lugens Stal) Outbreak in Semarang District, Central Java",
+    "author": "Triwidodo, H., Istiaji, B., Efriani, R., Retnowati, R.",
+    "year": 2023,
+    "publisher": "Jurnal Entomologi Indonesia 20(2)",
+    "url": "https://doi.org/10.5994/jei.20.2.137",
+    "used_for": "Pola ledakan wereng cokelat dan ambang kendali"
+  },
+  {
+    "type": "laporan",
+    "title": "Luas Panen dan Produktivitas Padi di Indonesia",
+    "author": "Badan Pusat Statistik",
+    "year": 2024,
+    "publisher": "BPS",
+    "url": "https://www.bps.go.id/id/statistics-table/2/MTQ0IzI=/luas-panen-dan-produktivitas-padi-menurut-provinsi.html",
+    "used_for": "Produktivitas dasar 5,29 ton/ha GKG sebagai nilai hasil panen"
+  },
+  {
+    "type": "laporan",
+    "title": "Prakiraan Serangan OPT Tanaman Pangan",
+    "author": "Direktorat Perlindungan Tanaman Pangan",
+    "year": 2023,
+    "publisher": "Kementerian Pertanian",
+    "url": "https://bdsp2.pertanian.go.id/",
+    "used_for": "Bobot kemunculan hama dari luas serangan OPT padi MT 2022/2023"
+  },
+  {
+    "type": "jurnal",
+    "title": "Hama Penggerek Batang Padi dan Teknologi Pengendalian",
+    "author": "Baehaki, S. E.",
+    "year": 2013,
+    "publisher": "Iptek Tanaman Pangan 8(1): 1-14",
+    "url": "https://repository.pertanian.go.id/handle/123456789/6768",
+    "used_for": "Ambang kendali penggerek batang dan kehilangan hasil 31,68 kg/ha per 1% serangan sundep"
+  },
+  {
+    "type": "jurnal",
+    "title": "Ecologically Based Management of Rodents in Lowland Irrigated Rice Fields in Indonesia",
+    "author": "Singleton, G. R., Sudarmaji, Jacob, J., Krebs, C. J.",
+    "year": 2010,
+    "publisher": "Wildlife Research 37(5)",
+    "url": "https://doi.org/10.1071/wr10030",
+    "used_for": "Pengendalian tikus sawah berbasis ekologi (TBS, sanitasi, tanam serempak)"
+  }
+]

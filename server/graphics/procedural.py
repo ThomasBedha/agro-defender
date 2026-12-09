@@ -1,8 +1,3 @@
-"""Procedural modeling: L-system rice plants, pests, and path smoothing.
-
-Objects are generated from rules + parameters + seed, never hand-drawn
-one by one. Same seed -> same shape (reproducible); different seed -> variation.
-"""
 import math
 import random
 
@@ -190,11 +185,53 @@ def draw_kresek(ctx, t, radius=9, seed=0):
         ctx.fill()
 
 
+def draw_keong(ctx, t, radius=12):
+    """Golden apple snail: spiral shell plus soft body."""
+    ctx.save()
+    ctx.scale(radius / 12, radius / 12)
+    ctx.set_source_rgba(0.64, 0.50, 0.24, 1)
+    ctx.arc(0, 0, 10, 0, 2 * math.pi)
+    ctx.fill()
+    ctx.set_source_rgba(0.44, 0.33, 0.16, 1)
+    ctx.set_line_width(1.6)
+    for k in range(3):
+        ctx.arc(0, 0, 9 - k * 2.6, 0, 2 * math.pi)
+        ctx.stroke()
+    ctx.set_source_rgba(0.78, 0.65, 0.40, 1)
+    ctx.arc(9, 4, 4.5, 0, 2 * math.pi)
+    ctx.fill()
+    ctx.restore()
+
+
+def draw_blas(ctx, t, radius=8):
+    """Rice blast: diamond-shaped lesions drifting like spores."""
+    ctx.save()
+    ctx.scale(radius / 8, radius / 8)
+    wobble = math.sin(t * 6) * 2
+    ctx.set_source_rgba(0.55, 0.50, 0.32, 0.95)
+    for i in range(3):
+        ctx.save()
+        ctx.translate(i * 5 - 5, wobble + i * 3 - 3)
+        ctx.move_to(0, -6)
+        ctx.line_to(4, 0)
+        ctx.line_to(0, 6)
+        ctx.line_to(-4, 0)
+        ctx.close_path()
+        ctx.fill()
+        ctx.restore()
+    ctx.set_source_rgba(0.72, 0.68, 0.48, 0.9)
+    ctx.arc(0, 0, 2.4, 0, 2 * math.pi)
+    ctx.fill()
+    ctx.restore()
+
+
 ENEMY_DRAWERS = {
     "tikus": draw_tikus,
     "penggerek": draw_penggerek,
     "wereng": draw_wereng,
     "kresek": draw_kresek,
+    "keong": draw_keong,
+    "blas": draw_blas,
 }
 
 

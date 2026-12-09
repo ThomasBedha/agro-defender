@@ -1,7 +1,3 @@
-"""Pycairo renderer: builds the scene graph each frame and draws to an
-ImageSurface. Static layers (soil, paddies, path) are cached and only
-rebuilt when the growth stage changes.
-"""
 import math
 import random
 
@@ -88,7 +84,7 @@ def draw_enemy(ctx, enemy, cfg):
     t = enemy.age
     radius = cfg["enemies"][enemy.kind]["radius"]
     drawer = procedural.ENEMY_DRAWERS[enemy.kind]
-    if enemy.kind == "kresek":
+    if enemy.kind in ("kresek", "blas"):
         drawer(ctx, t, radius, seed=enemy.seed)
     else:
         drawer(ctx, t, radius)
@@ -114,7 +110,8 @@ class Renderer:
 
     # -------- static background (cached) --------
     def _bg_key_for(self, game):
-        return (round(game.growth, 1), game.wave_index if not game.wave_active else -1)
+        return (round(game.growth, 1), game.wave_index if not game.wave_active else -1,
+                game.level_index)
 
     def _build_bg(self, game):
         s = cairo.ImageSurface(cairo.FORMAT_ARGB32, self.w, self.h)
@@ -258,11 +255,12 @@ def draw_hud(ctx, game, cfg):
     ctx.stroke()
 
     draw_text(ctx, "AGRO DEFENDER", 14, 30, 18, True, "#cfe08a")
-    draw_text(ctx, f"Poin Tani: {game.gold}", 250, 30, 14, True, "#f0d36a")
-    draw_text(ctx, f"Gelombang: {game.wave_label()}", 420, 30, 14, False, "#e9e4d0")
-    draw_text(ctx, f"Fase: {game.phase_name}", 560, 30, 13, False, "#bfe0a0")
-    draw_text(ctx, f"Cuaca x{game.weather:.1f}", 760, 30, 13, False, "#9fd0e0")
-    draw_text(ctx, f"Padi: {max(0, game.field_hp)}%", 860, 30, 13, True,
+    draw_text(ctx, f"Level {game.level_index + 1}: {game.level_name}", 160, 30, 13, False, "#bfe0a0")
+    draw_text(ctx, f"Poin Tani: {game.gold}", 420, 30, 14, True, "#f0d36a")
+    draw_text(ctx, f"Gelombang: {game.wave_label()}", 570, 30, 14, False, "#e9e4d0")
+    draw_text(ctx, f"Fase: {game.phase_name}", 700, 30, 12, False, "#bfe0a0")
+    draw_text(ctx, f"Cuaca x{game.weather:.1f}", 830, 30, 13, True, "#9fd0e0")
+    draw_text(ctx, f"Padi: {max(0, game.field_hp):.0f}%", 900, 30, 12, True,
               "#e88" if game.field_hp < 40 else "#cfe08a")
 
     # tower panel
@@ -353,7 +351,9 @@ def _draw_result(ctx, game, cfg):
     ctx.stroke()
 
     draw_text(ctx, "HASIL PANEN", cx, cy - 88, 22, True, "#cfe08a", align="center")
-    y = cy - 48
+    draw_text(ctx, "Makin sedikit padi yang hilang, makin tinggi hasil dan bintangmu.",
+              cx, cy - 62, 11, False, "#a9b89a", align="center")
+    y = cy - 38
     for kind, lost in game.losses.items():
         if lost > 0:
             draw_text(ctx, f"- {cfg['enemies'][kind]['name']}: {lost:.0f}%", cx - 170, y,
@@ -363,3 +363,7 @@ def _draw_result(ctx, game, cfg):
               cx, cy + 62, 15, True, "#f0d36a", align="center")
     draw_text(ctx, f"{game.stars()} bintang", cx, cy + 92, 16, True, "#ffe27a",
               align="center")
+    hint = "Klik untuk level berikutnya" if game.level_won else "Klik untuk coba lagi"
+    if game.level_won and game.level_index + 1 >= game.level_count:
+        hint = "Semua level selesai — klik untuk ulang"
+    draw_text(ctx, hint, cx, cy + 116, 11, False, "#a9b89a", align="center")

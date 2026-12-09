@@ -1,24 +1,29 @@
-"""Game engine: state, wave spawning, towers, economy, scoring.
-
-Server-authoritative. The renderer mirrors this state into the scene graph.
-"""
+"""Game state, wave spawning, towers, economy, and scoring."""
 import math
 
 from graphics import layout as L
+from engine.config import apply_level
 from engine.entities import Enemy, Tower, Effect
 from engine import path as path_mod
 
-KEY_ORDER = ["burung_hantu", "lampu", "pestisida"]
-WEATHER = [0.9, 1.1, 1.2, 1.0, 1.3, 1.1, 0.8, 1.0]
+TOWER_KINDS = ["burung_hantu", "lampu", "pestisida"]
 
 
 class Game:
-    def __init__(self, cfg):
-        self.cfg = cfg
-        self.reset()
+    def __init__(self, cfg, level_index=0):
+        self.base_cfg = cfg
+        self.level_count = len(cfg.get("levels", [cfg]))
+        self.reset(level_index)
 
-    # ------------------------------------------------------------ setup
-    def reset(self):
+    def reset(self, level_index=None):
+        if level_index is None:
+            level_index = getattr(self, "level_index", 0)
+        self.level_index = level_index
+        if "levels" in self.base_cfg:
+            self.cfg = apply_level(self.base_cfg, level_index)
+        else:
+            self.cfg = self.base_cfg
+
         cfg = self.cfg
         self.gold = cfg["start_gold"]
         self.max_hp = cfg["field_hp"]
@@ -32,22 +37,24 @@ class Game:
         self.speed = 1
         self.selected = 0
         self.finished = False
+        self.level_won = False
         self.towers = []
         self.enemies = []
         self.effects = []
-        self.losses = {k: 0.0 for k in cfg["enemies"]}
+        self.losses = {kind: 0.0 for kind in cfg["enemies"]}
         self.total_spawned = 0
         self.total_in_wave = 0
+        self.new_pests_seen = set()
         self.path_pts = path_mod.path_points()
         self.path_cells = path_mod.path_cell_set()
+        self.buildable = L.buildable_cells()
+        self.events = []
 
-        # HUD button rects (hit-tested server side)
-        by = L.BOTTOM_Y + 8
-        self.btn_start = (14, by, 186, 30)
-        self.btn_pause = (212, by, 100, 30)
-        self.btn_speed = (322, by, 60, 30)
+        bottom_y = L.BOTTOM_Y + 8
+        self.btn_start = (14, bottom_y, 186, 30)
+        self.btn_pause = (212, bottom_y, 100, 30)
+        self.btn_speed = (322, bottom_y, 60, 30)
 
-    # ------------------------------------------------------------ derived
     @property
     def phase_name(self):
         if self.wave_index < len(self.cfg["waves"]):
@@ -56,17 +63,21 @@ class Game:
 
     @property
     def weather(self):
-        i = min(self.wave_index, len(WEATHER) - 1)
-        return WEATHER[i]
+        return self.cfg.get("weather_factor", 1.0)
 
     @property
     def growth(self):
-        n = len(self.cfg["waves"])
-        u = self.wave_index / max(1, n - 1)
-        return max(0.08, min(1.0, u))
+        total = len(self.cfg["waves"])
+        value = self.wave_index / max(1, total - 1)
+        return max(0.08, min(1.0, value))
+
+    @property
+    def level_name(self):
+        return self.cfg.get("level_name", "Latihan")
 
     def wave_label(self):
-        return f"{min(self.wave_index + 1, self.cfg['wave_count'])}/{self.cfg['wave_count']}"
+        total = len(self.cfg["waves"])
+        return f"{min(self.wave_index + 1, total)}/{total}"
 
     def wave_progress(self):
         if self.total_in_wave == 0:
@@ -80,29 +91,28 @@ class Game:
         return base * max(0.0, self.field_hp) / self.max_hp
 
     def stars(self):
-        frac = self.field_hp / self.max_hp
-        if frac >= 0.9:
+        fraction = self.field_hp / self.max_hp
+        if fraction >= 0.9:
             return 3
-        if frac >= 0.7:
+        if fraction >= 0.65:
             return 2
-        if frac >= 0.5:
+        if fraction > 0:
             return 1
         return 0
 
-    # ------------------------------------------------------------ input
     def _in(self, rect, x, y):
-        rx, ry, rw, rh = rect
-        return rx <= x <= rx + rw and ry <= y <= ry + rh
+        rx, ry, width, height = rect
+        return rx <= x <= rx + width and ry <= y <= ry + height
 
     def handle_click(self, x, y):
         if self.finished:
+            if self.level_won and self.level_index + 1 < self.level_count:
+                self.reset(self.level_index + 1)
             return
-        # tower cards
-        idx = L.tower_card_index(x, y)
-        if idx is not None:
-            self.selected = idx
+        index = L.tower_card_index(x, y)
+        if index is not None:
+            self.selected = index
             return
-        # bottom buttons
         if self._in(self.btn_start, x, y):
             self.start_wave()
             return
@@ -112,7 +122,6 @@ class Game:
         if self._in(self.btn_speed, x, y):
             self.cycle_speed()
             return
-        # grid build
         cell = L.cell_at(x, y)
         if cell is None or self.wave_active:
             return
@@ -120,26 +129,27 @@ class Game:
 
     def build(self, col, row):
         if (col, row) in self.path_cells:
-            return
-        for t in self.towers:
-            if t.col == col and t.row == row:
-                return
-        kind = KEY_ORDER[self.selected]
+            return False
+        for tower in self.towers:
+            if tower.col == col and tower.row == row:
+                return False
+        kind = TOWER_KINDS[self.selected]
         cost = self.cfg["towers"][kind]["cost"]
         if self.gold < cost:
-            return
+            return False
         self.gold -= cost
         self.towers.append(Tower(kind, col, row, self.cfg))
+        return True
 
     def start_wave(self):
         if self.wave_active or self.finished:
-            return
+            return False
         if self.wave_index >= len(self.cfg["waves"]):
-            return
+            return False
         wave = self.cfg["waves"][self.wave_index]
         queue = []
         for kind, count in wave["spawns"]:
-            queue.extend([kind] * int(round(count * self.weather)))
+            queue.extend([kind] * max(1, int(round(count * self.weather))))
         self.spawn_queue = queue
         self.total_in_wave = len(queue)
         self.total_spawned = 0
@@ -147,6 +157,7 @@ class Game:
         self.spawn_timer = 0.0
         self.wave_active = True
         self.paused = False
+        return True
 
     def toggle_pause(self):
         if self.wave_active and not self.finished:
@@ -155,13 +166,11 @@ class Game:
     def cycle_speed(self):
         self.speed = 1 if self.speed != 1 else 2
 
-    # ------------------------------------------------------------ update
     def update(self, dt):
         if self.paused or self.finished:
             return
         dt = dt * self.speed
 
-        # spawn
         if self.spawn_queue:
             self.spawn_timer -= dt
             if self.spawn_timer <= 0:
@@ -169,31 +178,22 @@ class Game:
                 self.spawn_enemy(kind)
                 self.spawn_timer = self.spawn_interval
 
-        # enemies
-        for e in self.enemies:
-            e.update(dt)
-            if e.reached_end:
-                self.damage_field(e)
+        for enemy in self.enemies:
+            enemy.update(dt)
+            if enemy.reached_end:
+                self.damage_field(enemy)
 
-        # towers
-        for t in self.towers:
-            t.update(dt)
-            if t.cool <= 0:
-                target = self._acquire(t)
+        for tower in self.towers:
+            tower.update(dt)
+            if tower.cool <= 0:
+                target = self._acquire(tower)
                 if target is not None:
-                    self._fire(t, target)
-                    t.cool = t.cooldown
+                    self._fire(tower, target)
+                    tower.cool = tower.cooldown
 
-        # effects
         self.effects = [fx for fx in self.effects if not fx.update(dt)]
+        self.enemies = [enemy for enemy in self.enemies if enemy.alive]
 
-        # cleanup
-        for e in self.enemies:
-            if not e.alive and e.hp > 0 and not e.reached_end:
-                pass
-        self.enemies = [e for e in self.enemies if e.alive]
-
-        # wave end
         if self.wave_active and not self.spawn_queue and not self.enemies:
             self.end_wave()
 
@@ -202,12 +202,15 @@ class Game:
         seed = (self.wave_index * 97 + self.total_spawned * 13 + 5) & 0xFFFFFF
         self.total_spawned += 1
         self.enemies.append(Enemy(kind, stats, self.path_pts, seed))
+        if kind not in self.new_pests_seen:
+            self.new_pests_seen.add(kind)
+            self.log_event("pest", kind=kind)
 
     def damage_field(self, enemy):
-        dmg = enemy.damage
-        self.field_hp = max(0.0, self.field_hp - dmg)
-        frac = dmg / self.max_hp * 100.0
-        self.losses[enemy.kind] = self.losses.get(enemy.kind, 0.0) + frac
+        self.field_hp = max(0.0, self.field_hp - enemy.damage)
+        fraction = enemy.damage / self.max_hp * 100.0
+        self.losses[enemy.kind] = self.losses.get(enemy.kind, 0.0) + fraction
+        self.log_event("leak", kind=enemy.kind)
         if self.field_hp <= 0:
             self.finished = True
             self.wave_active = False
@@ -215,13 +218,13 @@ class Game:
     def _acquire(self, tower):
         best = None
         best_dist = 1e9
-        for e in self.enemies:
-            if e.flying and not tower.targets_flying:
+        for enemy in self.enemies:
+            if enemy.flying and not tower.targets_flying:
                 continue
-            d = math.hypot(e.x - tower.x, e.y - tower.y)
-            if d <= tower.range and d < best_dist:
-                best_dist = d
-                best = e
+            dist = math.hypot(enemy.x - tower.x, enemy.y - tower.y)
+            if dist <= tower.range and dist < best_dist:
+                best_dist = dist
+                best = enemy
         return best
 
     def _fire(self, tower, target):
@@ -234,6 +237,7 @@ class Game:
         target.take_damage(tower.damage)
         if not target.alive and not target.reached_end:
             self.gold += target.reward
+            self.log_event("kill", tower=tower.kind)
 
     def _tower_rgb(self, kind):
         from graphics.palette import rgb
@@ -242,8 +246,19 @@ class Game:
     def end_wave(self):
         self.wave_active = False
         self.paused = False
-        self.gold += 20  # akhir gelombang bonus
+        self.gold += 20
         self.effects.clear()
         self.wave_index += 1
         if self.wave_index >= len(self.cfg["waves"]):
             self.finished = True
+            self.level_won = self.field_hp > 0
+            self.log_event("level_done", won=self.level_won)
+
+    def log_event(self, event_type, **data):
+        self.events.append({"type": event_type, **data})
+        if len(self.events) > 40:
+            self.events = self.events[-40:]
+
+    def take_events(self):
+        events, self.events = self.events, []
+        return events
