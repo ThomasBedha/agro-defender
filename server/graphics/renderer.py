@@ -448,7 +448,7 @@ def draw_levels(ctx, game, renderer):
 
         # Nama level
         nama = levels[i]["name"]
-        draw_text(nama,cx,cy + L.LEVEL_RADIUS + 22,11,True, "#d3e0bb",align="center")
+        draw_text(ctx,nama,cx,cy + L.LEVEL_RADIUS + 22,11,True, "#d3e0bb",align="center")
 
         # Informasi cuaca
         draw_text(ctx,f"Cuaca x{levels[i]['weather_factor']:.1f}",cx,cy + L.LEVEL_RADIUS + 38,10,False, "#93a37d",align="center")
@@ -485,14 +485,9 @@ def draw_levels(ctx, game, renderer):
     draw_text(ctx,"COMING",cx,cy - 3,10,True, "#ffe0e0",align="center")
     draw_text(ctx,"SOON",cx,cy + 12,11,True, "#ffe0e0",align="center")
 
-    _button(ctx,L.LEVEL_BACK,"Kembali",enabled=True)
-    draw_text(ctx,"Klik bunderan level untuk mulai bermain.",L.W / 2,470,11,False, "#8b9a76",align="center")
-    draw_text(ctx,"Tekan 1 / 2 / 3 untuk memilih level",L.W / 2,490,11,False, "#7d8b6a",align="center")
     _button(ctx, L.LEVEL_BACK, "Kembali", enabled=True)
     draw_text(ctx, "Klik bunderan level untuk mulai bermain.",
               L.W / 2, 470, 11, False, "#8b9a76", align="center")
-    draw_text(ctx, "Tekan 1 / 2 / 3 untuk memilih level",
-              L.W / 2, 490, 11, False, "#7d8b6a", align="center")
 
 
 # ---------------------------------------------------------------- HUD
