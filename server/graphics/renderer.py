@@ -359,71 +359,101 @@ def draw_menu(ctx, game, renderer):
               align="center")
     draw_text(ctx, "Kenali hama, pilih menara PHT, dan selamatkan panen.",
               L.W / 2, 286, 13, False, "#9fb186", align="center")
-
+    
     _button(ctx, L.MENU_BTN, "MULAI", enabled=True, besar=True)
 
-    draw_text(ctx, "Tugas Besar Grafika Komputer — Universitas Jember",
+    draw_text(ctx, "Tugas akhir Grafika Komputer — Universitas Jember",
               L.W / 2, 470, 11, False, "#8b9a76", align="center")
     draw_text(ctx, "Klik MULAI atau tekan 1 / 2 / 3 untuk memilih level",
               L.W / 2, 492, 11, False, "#7d8b6a", align="center")
 
 
+
 def draw_levels(ctx, game, renderer):
     paint_photo(ctx, renderer, 1.0)
+
+    # Background gelap
     ctx.set_source_rgba(0.04, 0.07, 0.03, 0.72)
     ctx.rectangle(0, 0, L.W, L.H)
     ctx.fill()
 
-    draw_text(ctx, "PILIH LEVEL", L.W / 2, 96, 30, True, "#d7ea9a", align="center")
-    draw_text(ctx, "Jalur musim tanam: makin ke kanan, makin berat",
-              L.W / 2, 124, 12, False, "#9fb186", align="center")
+    # Judul halaman
+    draw_text(
+        ctx, "PILIH LEVEL",
+        L.W / 2, 96, 30, True,
+        "#d7ea9a", align="center"
+    )
 
-    # jalur melengkung antar bunderan level
-    jalur = L.LEVEL_SPOTS
+    draw_text(
+        ctx, "Jalur musim tanam: makin ke kanan, makin berat",
+        L.W / 2, 124, 12, False,
+        "#9fb186", align="center"
+    )
+
+
+
+    # Jalur terdiri dari level 1, 2, 3 dan Coming Soon
+    jalur_gambar = L.LEVEL_SPOTS + [L.LEVEL_COMING_SOON]
+
+    # Garis dasar jalan
     ctx.set_line_width(10)
     ctx.set_line_cap(cairo.LINE_CAP_ROUND)
     ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+
     palette.set_source(ctx, "#2f4123")
-    procedural.catmull_rom_to_path(ctx, jalur)
+
+    procedural.catmull_rom_to_path(ctx, jalur_gambar)
     ctx.stroke()
+
+    # Garis putus-putus di tengah jalan
     ctx.set_line_width(3)
     ctx.set_dash([9, 11])
+
     palette.set_source(ctx, "#a8c47a", 0.7)
-    procedural.catmull_rom_to_path(ctx, jalur)
+
+    procedural.catmull_rom_to_path(ctx, jalur_gambar)
     ctx.stroke()
+
     ctx.set_dash([])
 
+
     levels = game.base_cfg["levels"]
-    for i, (cx, cy) in enumerate(jalur):
+
+    for i, (cx, cy) in enumerate(L.LEVEL_SPOTS):
+
         if i >= len(levels):
             break
+
         terbaik = game.best_stars.get(i, 0)
-        aktif = game.is_level_unlocked(i)
+        aktif = 0 < terbaik or i == 0
 
+        # Bayangan lingkaran
         ctx.set_source_rgba(0.06, 0.09, 0.04, 0.85)
-        ctx.arc(cx + 4, cy + 5, L.LEVEL_RADIUS, 0, 2 * math.pi)
+        ctx.arc(cx + 4,cy + 5,L.LEVEL_RADIUS,0,2 * math.pi)
         ctx.fill()
-
+        # Warna lingkaran level
         palette.set_source(ctx, "#33501f" if aktif else "#2a2f24")
-        ctx.arc(cx, cy, L.LEVEL_RADIUS, 0, 2 * math.pi)
+
+        ctx.arc(cx,cy,L.LEVEL_RADIUS,0,2 * math.pi)
         ctx.fill()
 
+        # Garis tepi lingkaran
         palette.set_source(ctx, "#b9dd7a" if aktif else "#4b5540")
         ctx.set_line_width(3)
-        ctx.arc(cx, cy, L.LEVEL_RADIUS, 0, 2 * math.pi)
+        ctx.arc(cx,cy,L.LEVEL_RADIUS,0,2 * math.pi)
         ctx.stroke()
 
-        label_level = str(i + 1) if aktif else "LOCK"
-        draw_text(ctx,label_level,cx,cy + 11,25 if aktif else 13,True,"#f2f7e2" if aktif else "#77816a",align="center")
+        # Nomor level
+        draw_text(ctx,str(i + 1),cx,cy + 11,30,True, "#f2f7e2" if aktif else "#77816a",align="center")
 
-        # label nama level di bawah bunderan
+        # Nama level
         nama = levels[i]["name"]
-        draw_text(ctx, nama, cx, cy + L.LEVEL_RADIUS + 22, 11, True, "#d3e0bb",
-                  align="center")
-        draw_text(ctx, f"Cuaca x{levels[i]['weather_factor']:.1f}",
-                  cx, cy + L.LEVEL_RADIUS + 38, 10, False, "#93a37d", align="center")
+        draw_text(nama,cx,cy + L.LEVEL_RADIUS + 22,11,True, "#d3e0bb",align="center")
 
-        # bintang yang sudah didapat
+        # Informasi cuaca
+        draw_text(ctx,f"Cuaca x{levels[i]['weather_factor']:.1f}",cx,cy + L.LEVEL_RADIUS + 38,10,False, "#93a37d",align="center")
+
+        # Bintang yang sudah didapat
         for b in range(3):
             bx = cx - 16 + b * 16
             by = cy - L.LEVEL_RADIUS - 16
@@ -431,9 +461,33 @@ def draw_levels(ctx, game, renderer):
                 bintang(ctx, bx, by, 7)
             else:
                 ctx.set_source_rgba(1, 1, 1, 0.18)
-                ctx.arc(bx, by, 3.4, 0, 2 * math.pi)
+                ctx.arc(bx,by,3.4,0,2 * math.pi)
                 ctx.fill()
 
+
+    cx, cy = L.LEVEL_COMING_SOON
+    r = L.LEVEL_RADIUS
+
+    # Bayangan bundaran
+    ctx.set_source_rgba(0, 0, 0, 0.45)
+
+    ctx.arc(cx + 4,cy + 5,r,0, 2 * math.pi)
+    ctx.fill()
+    # Lingkaran merah
+    palette.set_source(ctx, "#762626")
+    ctx.arc(cx,cy,r,0,2 * math.pi)
+    ctx.fill()
+
+    palette.set_source(ctx, "#e56b6b")
+    ctx.set_line_width(3)
+    ctx.arc(cx,cy,r,0,2 * math.pi)
+    ctx.stroke()
+    draw_text(ctx,"COMING",cx,cy - 3,10,True, "#ffe0e0",align="center")
+    draw_text(ctx,"SOON",cx,cy + 12,11,True, "#ffe0e0",align="center")
+
+    _button(ctx,L.LEVEL_BACK,"Kembali",enabled=True)
+    draw_text(ctx,"Klik bunderan level untuk mulai bermain.",L.W / 2,470,11,False, "#8b9a76",align="center")
+    draw_text(ctx,"Tekan 1 / 2 / 3 untuk memilih level",L.W / 2,490,11,False, "#7d8b6a",align="center")
     _button(ctx, L.LEVEL_BACK, "Kembali", enabled=True)
     draw_text(ctx, "Klik bunderan level untuk mulai bermain.",
               L.W / 2, 470, 11, False, "#8b9a76", align="center")

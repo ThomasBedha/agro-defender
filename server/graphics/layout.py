@@ -31,6 +31,7 @@ MENU_BTN = (380, 372, 200, 46)
 # peta level: posisi bunderan level (x, y) + jari-jari
 LEVEL_RADIUS = 38
 LEVEL_SPOTS = [(210, 384), (480, 268), (750, 352)]
+LEVEL_COMING_SOON = (825, 210)
 LEVEL_BACK = (24, 480, 120, 36)
 
 
