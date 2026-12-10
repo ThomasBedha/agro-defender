@@ -362,7 +362,7 @@ def draw_menu(ctx, game, renderer):
 
     _button(ctx, L.MENU_BTN, "MULAI", enabled=True, besar=True)
 
-    draw_text(ctx, "Tugas Besar Grafika Komputer — Universitas Sriwijaya",
+    draw_text(ctx, "Tugas Besar Grafika Komputer — Universitas Jember",
               L.W / 2, 470, 11, False, "#8b9a76", align="center")
     draw_text(ctx, "Klik MULAI atau tekan 1 / 2 / 3 untuk memilih level",
               L.W / 2, 492, 11, False, "#7d8b6a", align="center")

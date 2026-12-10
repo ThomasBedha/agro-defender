@@ -1,7 +1,7 @@
 # PRD — AGRO DEFENDER
 
 Game Tower Defense Edukatif Bertema Hama Padi
-Tugas Besar Grafika Komputer, Universitas Sriwijaya
+Tugas Besar Grafika Komputer, Universitas Jember
 
 ## 1. Ringkasan
 
@@ -108,7 +108,7 @@ Kontribusi tiap anggota:
 | Kehilangan hasil penggerek | Baehaki (2013) | Dasar kerugian penggerek |
 | Pengendalian tikus berbasis ekologi | Singleton dkk. (2010) | Dasar perilaku dan penanganan tikus |
 | Pola ledakan wereng cokelat | Jurnal Entomologi Indonesia (2023) | Dasar perilaku wereng dan ambang kendali |
-| Dasar PHT dan siklus hama | Buku ajar PHT, Universitas Sriwijaya (2024) | Rujukan kartu hama |
+| Dasar PHT dan siklus hama | Buku ajar PHT, Universitas Jember (2024) | Rujukan kartu hama |
 
 Daftar lengkap beserta tautan ada di `client/data/sources.json` dan ditampilkan di tab **Sumber**.
 
